@@ -10,14 +10,29 @@
 
     /* ── 헤더 ── */
     .site-header{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,0.09);position:sticky;top:0;z-index:500}
-    .hd-inner{max-width:1320px;margin:0 auto;padding:0 24px;height:96px;display:flex;align-items:center;justify-content:space-between}
+    .hd-inner{max-width:1100px;margin:0 auto;padding:0 28px;height:96px;display:flex;align-items:center;justify-content:space-between}
     .hd-logo{display:flex;align-items:center;flex-shrink:0}
     .hd-logo img{height:80px;width:auto}
     .hd-logo-txt{font-size:20px;font-weight:900;color:#1a4030;letter-spacing:-0.5px;line-height:1.2}
-    .hd-right{display:flex;align-items:center;gap:10px}
-    .hd-back{font-size:14px;font-weight:600;color:#555;padding:8px 14px;border:1px solid #ddd;border-radius:3px}
-    .hd-back:hover{background:#f5f5f5;color:#333}
-    .hd-title{font-size:16px;font-weight:800;color:#1a3028}
+    .hd-nav{display:flex;align-items:stretch;height:96px}
+    .hn-item{position:relative;display:flex;align-items:center;padding:0 16px;font-size:15px;font-weight:700;color:#333;cursor:pointer;border-bottom:3px solid transparent;user-select:none;white-space:nowrap;gap:4px}
+    .hn-item:hover,.hn-item.active{color:#3cb86a;border-bottom-color:#3cb86a}
+    .hn-link{display:flex;align-items:center;padding:0 16px;font-size:15px;font-weight:700;color:#333;border-bottom:3px solid transparent;white-space:nowrap}
+    .hn-link:hover,.hn-link.active{color:#3cb86a;border-bottom-color:#3cb86a}
+    .hn-link.cta{background:#3cb86a;color:#fff !important;margin:22px 6px;padding:9px 18px;border-radius:3px;height:auto;align-self:center;border-bottom:none;font-weight:800}
+    .hn-link.cta:hover{background:#2ea85a}
+    .hn-arr{font-size:9px;opacity:0.45}
+    .hn-dd{position:absolute;top:96px;left:0;background:#fff;min-width:192px;box-shadow:0 8px 28px rgba(0,0,0,0.13);max-height:0;overflow:hidden;transition:max-height 0.25s ease;pointer-events:none;z-index:300}
+    .hn-dd.open{max-height:320px;pointer-events:auto;border-top:3px solid #3cb86a}
+    .hn-dd a{display:block;padding:12px 20px;font-size:14px;color:#333;border-bottom:1px solid #f5f5f5;font-weight:500}
+    .hn-dd a:last-child{border-bottom:none}
+    .hn-dd a:hover{background:#f4faf5;color:#3cb86a;padding-left:24px;transition:padding 0.12s}
+    .hd-ham{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:8px;flex-shrink:0}
+    .hd-ham span{width:24px;height:2px;background:#333;border-radius:1px;display:block}
+    .mob-nav{display:none;background:#fff;border-top:1px solid #eee;padding:12px 0}
+    .mob-nav a{display:block;padding:11px 24px;font-size:14px;font-weight:600;color:#333;border-bottom:1px solid #f5f5f5}
+    .mob-nav a:hover{background:#f4faf5;color:#3cb86a}
+    @media(max-width:820px){.hd-nav{display:none}.hd-ham{display:flex}}
 
     /* ── 전체 래퍼 ── */
     .wrap { max-width: 1320px; margin: 0 auto; padding: 24px 20px 60px; }
@@ -265,10 +280,37 @@
       <img src="로고.png" alt="원포리해변야영장" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
       <span class="hd-logo-txt" style="display:none">원포리<br>해변야영장</span>
     </a>
-    <div class="hd-right">
-      <span class="hd-title">온라인 예약</span>
-      <a href="wonpori-camping.html" class="hd-back">← 메인으로</a>
-    </div>
+    <nav class="hd-nav">
+      <div class="hn-item" data-dd="dd1" data-href="시설안내.html">시설안내 <span class="hn-arr">▾</span>
+        <div class="hn-dd" id="dd1">
+          <a href="시설안내.html#야영장소개">야영장 소개</a>
+          <a href="시설안내.html#사이트배치도">사이트 배치도</a>
+          <a href="시설안내.html#부대시설">부대시설 및 대여</a>
+        </div>
+      </div>
+      <div class="hn-item" data-dd="dd2" data-href="이용안내.html">이용안내 <span class="hn-arr">▾</span>
+        <div class="hn-dd" id="dd2">
+          <a href="이용안내.html#요금안내">요금 안내</a>
+          <a href="이용안내.html#입퇴장시간">입·퇴장 시간</a>
+          <a href="이용안내.html#주의사항">이용 주의사항</a>
+          <a href="이용안내.html#환불규정">취소·환불 규정</a>
+        </div>
+      </div>
+      <a href="reserv.html" class="hn-link cta" style="background:#2ea85a">온라인예약</a>
+      <a href="공지사항.html" class="hn-link">공지사항</a>
+      <a href="faq.html" class="hn-link">자주 하는 질문</a>
+      <a href="오시는길.html" class="hn-link">오시는 길</a>
+    </nav>
+    <div class="hd-ham" id="hamBtn"><span></span><span></span><span></span></div>
+  </div>
+  <div class="mob-nav" id="mobNav">
+    <a href="wonpori-camping.html">홈</a>
+    <a href="시설안내.html">시설안내</a>
+    <a href="이용안내.html">이용안내</a>
+    <a href="reserv.html" style="color:#3cb86a;font-weight:800">온라인예약</a>
+    <a href="공지사항.html">공지사항</a>
+    <a href="faq.html">자주 하는 질문</a>
+    <a href="오시는길.html">오시는 길</a>
   </div>
 </header>
 
@@ -917,6 +959,23 @@ function closeSuccess() {
   document.body.style.overflow = '';
   window.location.href = 'wonpori-camping.html';
 }
+</script>
+<script>
+(function(){
+  var timers={};
+  function openDd(item){var id=item.getAttribute('data-dd');if(timers[id]){clearTimeout(timers[id]);timers[id]=null;}document.querySelectorAll('.hn-dd.open').forEach(function(d){if(d.id!==id)d.classList.remove('open');});document.getElementById(id).classList.add('open');}
+  function schedClose(id){timers[id]=setTimeout(function(){document.getElementById(id).classList.remove('open');timers[id]=null;},120);}
+  document.querySelectorAll('.hn-item[data-dd]').forEach(function(item){
+    var id=item.getAttribute('data-dd');var dd=document.getElementById(id);
+    item.addEventListener('mouseenter',function(){openDd(this);});
+    item.addEventListener('mouseleave',function(){schedClose(id);});
+    dd.addEventListener('mouseenter',function(){if(timers[id]){clearTimeout(timers[id]);timers[id]=null;}});
+    dd.addEventListener('mouseleave',function(){schedClose(id);});
+    item.addEventListener('click',function(e){var href=this.getAttribute('data-href');if(href){window.location.href=href;return;}e.stopPropagation();var open=dd.classList.contains('open');document.querySelectorAll('.hn-dd').forEach(function(d){d.classList.remove('open');});if(!open)openDd(item);});
+  });
+  document.addEventListener('click',function(){document.querySelectorAll('.hn-dd').forEach(function(d){d.classList.remove('open');});});
+})();
+document.getElementById('hamBtn').addEventListener('click',function(){var n=document.getElementById('mobNav');n.style.display=n.style.display==='block'?'none':'block';});
 </script>
 </body>
 </html>
