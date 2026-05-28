@@ -1,0 +1,362 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>오시는 길 — 원포리해변야영장</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#222;background:#f2f0ec}
+    a{text-decoration:none}
+    img{display:block}
+    .con{max-width:1100px;margin:0 auto;padding:0 28px}
+    /* ── HEADER ── */
+    .site-header{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,0.09);position:sticky;top:0;z-index:500}
+    .hd-inner{max-width:1100px;margin:0 auto;padding:0 28px;height:96px;display:flex;align-items:center;justify-content:space-between}
+    .hd-logo{display:flex;align-items:center;flex-shrink:0}
+    .hd-logo img{height:80px;width:auto}
+    .hd-logo-txt{font-size:20px;font-weight:900;color:#1a4030;letter-spacing:-0.5px;line-height:1.2}
+    .hd-nav{display:flex;align-items:stretch;height:96px}
+    .hn-item{position:relative;display:flex;align-items:center;padding:0 16px;font-size:15px;font-weight:700;color:#333;cursor:pointer;border-bottom:3px solid transparent;user-select:none;white-space:nowrap;gap:4px}
+    .hn-item:hover,.hn-item.active{color:#3cb86a;border-bottom-color:#3cb86a}
+    .hn-link{display:flex;align-items:center;padding:0 16px;font-size:15px;font-weight:700;color:#333;border-bottom:3px solid transparent;white-space:nowrap}
+    .hn-link:hover,.hn-link.active{color:#3cb86a;border-bottom-color:#3cb86a}
+    .hn-link.cta{background:#3cb86a;color:#fff !important;margin:22px 6px;padding:9px 18px;border-radius:3px;height:auto;align-self:center;border-bottom:none;font-weight:800}
+    .hn-link.cta:hover{background:#2ea85a}
+    .hn-arr{font-size:9px;opacity:0.45}
+    .hn-dd{position:absolute;top:96px;left:0;background:#fff;min-width:192px;box-shadow:0 8px 28px rgba(0,0,0,0.13);max-height:0;overflow:hidden;transition:max-height 0.25s ease;pointer-events:none;z-index:300}
+    .hn-dd.open{max-height:320px;pointer-events:auto;border-top:3px solid #3cb86a}
+    .hn-dd a{display:block;padding:12px 20px;font-size:14px;color:#333;border-bottom:1px solid #f5f5f5;font-weight:500}
+    .hn-dd a:last-child{border-bottom:none}
+    .hn-dd a:hover{background:#f4faf5;color:#3cb86a;padding-left:24px;transition:padding 0.12s}
+    .hd-ham{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:8px;flex-shrink:0}
+    .hd-ham span{width:24px;height:2px;background:#333;border-radius:1px;display:block}
+    .mob-nav{display:none;background:#fff;border-top:1px solid #eee;padding:12px 0}
+    .mob-nav a{display:block;padding:11px 24px;font-size:14px;font-weight:600;color:#333;border-bottom:1px solid #f5f5f5}
+    .mob-nav a:hover{background:#f4faf5;color:#3cb86a}
+    @media(max-width:820px){.hd-nav{display:none}.hd-ham{display:flex}}
+    /* ── PAGE BANNER ── */
+    .page-banner{background:linear-gradient(135deg,#1a4030,#2a6040);padding:32px 0}
+    .page-banner h1{color:#fff;font-size:26px;font-weight:800}
+    .breadcrumb{color:rgba(255,255,255,0.45);font-size:13px;margin-top:5px}
+    .breadcrumb a{color:rgba(255,255,255,0.55)}
+    /* ── CONTENT ── */
+    .content{background:#fff;max-width:1100px;margin:0 auto;padding:40px 28px 70px}
+    .sec-title{font-size:20px;font-weight:800;color:#1a3028;padding-bottom:12px;border-bottom:2.5px solid #3cb86a;margin-bottom:24px;display:flex;align-items:center;gap:10px}
+    .sec-title::before{content:'';width:4px;height:22px;background:#3cb86a;display:inline-block;border-radius:2px;flex-shrink:0}
+    .sec-block{margin-bottom:52px}
+    /* ── MAP ── */
+    .map-wrap{width:100%;border:1px solid #d0e8d8;border-radius:4px;overflow:hidden;background:#e8eee8;position:relative}
+    .map-img{width:100%;max-height:480px;object-fit:cover}
+    .map-placeholder{width:100%;height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#5a9070;background:linear-gradient(160deg,#e8f2e4,#d4ead0)}
+    .map-placeholder .mp-icon{font-size:56px;margin-bottom:14px}
+    .map-placeholder .mp-label{font-size:15px;font-weight:700;color:#2a6040}
+    .map-placeholder .mp-addr{font-size:13px;color:#5a8060;margin-top:6px}
+    .map-btn-row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+    .map-btn{display:inline-flex;align-items:center;gap:7px;padding:11px 20px;border-radius:4px;font-size:14px;font-weight:700;cursor:pointer;border:none}
+    .map-btn-naver{background:#03c75a;color:#fff}
+    .map-btn-naver:hover{background:#02b04f}
+    .map-btn-kakao{background:#ffd000;color:#222}
+    .map-btn-kakao:hover{background:#e8bb00}
+    .map-btn-copy{background:#fff;color:#333;border:1px solid #ccc}
+    .map-btn-copy:hover{background:#f5f5f5}
+    /* ── ADDRESS CARD ── */
+    .addr-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+    @media(max-width:600px){.addr-grid{grid-template-columns:1fr}}
+    .addr-card{border:1px solid #d0e8d8;border-radius:4px;padding:20px 22px}
+    .addr-card .ac-icon{font-size:24px;margin-bottom:8px}
+    .addr-card .ac-label{font-size:12px;font-weight:700;color:#3cb86a;letter-spacing:0.5px;margin-bottom:4px}
+    .addr-card .ac-val{font-size:15px;font-weight:700;color:#1a3028;line-height:1.55}
+    .addr-card .ac-sub{font-size:12.5px;color:#888;margin-top:4px;line-height:1.6}
+    .addr-card a{color:#3cb86a;font-weight:700}
+    .addr-card a:hover{text-decoration:underline}
+    /* ── ROUTE TABLE ── */
+    .route-table{width:100%;border-collapse:collapse;font-size:14px;border:1px solid #d0e8d8}
+    .route-table thead tr{background:#3cb86a}
+    .route-table thead th{padding:12px 16px;color:#fff;font-weight:700;text-align:left;font-size:13px}
+    .route-table tbody td{padding:14px 16px;border-bottom:1px solid #eaf2ea;vertical-align:top;line-height:1.7}
+    .route-table tbody tr:last-child td{border-bottom:none}
+    .route-table tbody tr:nth-child(even) td{background:#f4faf5}
+    .route-from{font-weight:700;color:#1a3028;white-space:nowrap}
+    .route-time{font-size:12px;font-weight:700;color:#fff;background:#3cb86a;display:inline-block;padding:2px 8px;border-radius:10px;white-space:nowrap}
+    .route-time.far{background:#888}
+    /* ── NOTICE BOX ── */
+    .notice-box{background:#fffbe8;border-left:3px solid #c8a800;padding:13px 16px;font-size:13.5px;color:#5a4800;margin-bottom:18px;line-height:1.75;border-radius:0 4px 4px 0}
+    /* ── CONTACT CARD ── */
+    .contact-row{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border:1px solid #d0e8d8;border-radius:4px;margin-bottom:10px}
+    .contact-row .cr-icon{font-size:22px;flex-shrink:0;margin-top:2px}
+    .contact-row .cr-label{font-size:12px;font-weight:700;color:#888;margin-bottom:2px}
+    .contact-row .cr-val{font-size:15px;font-weight:700;color:#1a3028}
+    .contact-row .cr-val a{color:#3cb86a}
+    .contact-row .cr-val a:hover{text-decoration:underline}
+    .contact-row .cr-sub{font-size:12.5px;color:#888;margin-top:3px}
+    /* ── FOOTER ── */
+    .site-footer{background:#1c3424;padding:40px 0 24px}
+    .ft-grid{display:flex;gap:48px;margin-bottom:28px;flex-wrap:wrap}
+    .ft-brand .fn{color:#fff;font-size:17px;font-weight:800;margin-bottom:10px}
+    .ft-brand .fi{color:#5a9070;font-size:13px;line-height:2.0}
+    .ft-links{display:flex;flex-direction:column;gap:9px;padding-top:2px}
+    .ft-links a{color:#5a9070;font-size:13px}
+    .ft-links a:hover{color:#fff}
+    .ft-btns{display:flex;gap:8px;margin-top:14px}
+    .fb-r{background:#ffd000;color:#222;font-size:13px;font-weight:800;padding:10px 20px}
+    .fb-t{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.16);color:rgba(255,255,255,0.7);font-size:13px;font-weight:600;padding:10px 20px}
+    .ft-copy{border-top:1px solid #2a4a32;padding-top:16px;text-align:center;color:#3a6848;font-size:12px}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <div class="hd-inner">
+    <a href="wonpori-camping.html" class="hd-logo">
+      <img src="로고.png" alt="원포리해변야영장" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+      <span class="hd-logo-txt" style="display:none">원포리<br>해변야영장</span>
+    </a>
+    <nav class="hd-nav">
+      <div class="hn-item" data-dd="dd1" data-href="시설안내.html">시설안내 <span class="hn-arr">▾</span>
+        <div class="hn-dd" id="dd1">
+          <a href="시설안내.html#야영장소개">야영장 소개</a>
+          <a href="시설안내.html#사이트배치도">사이트 배치도</a>
+          <a href="시설안내.html#부대시설">부대시설 및 대여</a>
+        </div>
+      </div>
+      <a href="reserv.html" class="hn-link cta">온라인예약</a>
+      <div class="hn-item" data-dd="dd2" data-href="이용안내.html">이용안내 <span class="hn-arr">▾</span>
+        <div class="hn-dd" id="dd2">
+          <a href="이용안내.html#요금안내">요금 안내</a>
+          <a href="이용안내.html#입퇴장시간">입·퇴장 시간</a>
+          <a href="이용안내.html#주의사항">이용 주의사항</a>
+          <a href="이용안내.html#환불규정">취소·환불 규정</a>
+        </div>
+      </div>
+      <a href="공지사항.html" class="hn-link">공지사항</a>
+      <a href="faq.html" class="hn-link">자주 하는 질문</a>
+      <a href="오시는길.html" class="hn-link active">오시는 길</a>
+    </nav>
+    <div class="hd-ham" id="hamBtn"><span></span><span></span><span></span></div>
+  </div>
+  <div class="mob-nav" id="mobNav">
+    <a href="wonpori-camping.html">홈</a>
+    <a href="시설안내.html">시설안내</a>
+    <a href="reserv.html">온라인예약</a>
+    <a href="이용안내.html">이용안내</a>
+    <a href="공지사항.html">공지사항</a>
+    <a href="faq.html">자주 하는 질문</a>
+    <a href="오시는길.html" style="color:#3cb86a">오시는 길</a>
+  </div>
+</header>
+
+<div class="page-banner">
+  <div class="con">
+    <h1>오시는 길</h1>
+    <div class="breadcrumb"><a href="wonpori-camping.html">홈</a> &gt; 오시는 길</div>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- 지도 -->
+  <div class="sec-block" id="지도">
+    <div class="sec-title">위치 안내</div>
+
+    <!-- 지도 이미지 (지도사진.png 가 있으면 표시, 없으면 placeholder) -->
+    <div class="map-wrap">
+      <img src="지도사진.png" alt="원포리해변야영장 위치 지도" class="map-img"
+           onerror="this.style.display='none';document.getElementById('mapPlaceholder').style.display='flex'">
+      <div class="map-placeholder" id="mapPlaceholder" style="display:none">
+        <div class="mp-icon">🗺️</div>
+        <div class="mp-label">원포리해변야영장</div>
+        <div class="mp-addr">강원특별자치도 양양군 현남면 원포리 1-11</div>
+      </div>
+    </div>
+
+    <div class="map-btn-row">
+      <a href="https://map.naver.com/v5/search/%EC%9B%90%ED%8F%AC%EB%A6%AC%EC%86%94%EB%B0%AD%EC%95%BC%EC%98%81%EC%9E%A5" target="_blank" class="map-btn map-btn-naver">
+        🟢 네이버지도로 보기
+      </a>
+      <a href="https://map.kakao.com/?q=%EC%9B%90%ED%8F%AC%EB%A6%AC%EC%86%94%EB%B0%AD%EC%95%BC%EC%98%81%EC%9E%A5" target="_blank" class="map-btn map-btn-kakao">
+        🟡 카카오맵으로 보기
+      </a>
+      <button class="map-btn map-btn-copy" onclick="copyAddr()">
+        📋 주소 복사
+      </button>
+    </div>
+  </div>
+
+  <!-- 주소·연락처 카드 -->
+  <div class="sec-block" id="연락처">
+    <div class="sec-title">주소 &amp; 연락처</div>
+    <div class="addr-grid">
+      <div class="addr-card">
+        <div class="ac-icon">📍</div>
+        <div class="ac-label">주소</div>
+        <div class="ac-val">강원특별자치도 양양군<br>현남면 원포리 1-11</div>
+        <div class="ac-sub">우편번호 25059</div>
+      </div>
+      <div class="addr-card">
+        <div class="ac-icon">🧭</div>
+        <div class="ac-label">내비게이션 검색</div>
+        <div class="ac-val">"원포리해변야영장"</div>
+        <div class="ac-sub">또는 주소 직접 입력<br>현남면 원포리 1-11</div>
+      </div>
+      <div class="addr-card">
+        <div class="ac-icon">☎️</div>
+        <div class="ac-label">대표 전화 (이장)</div>
+        <div class="ac-val"><a href="tel:010-2717-0142">010-2717-0142</a></div>
+        <div class="ac-sub">예약 문의, 긴급 연락</div>
+      </div>
+      <div class="addr-card">
+        <div class="ac-icon">📞</div>
+        <div class="ac-label">관리 전화</div>
+        <div class="ac-val"><a href="tel:010-7330-8395">010-7330-8395</a></div>
+        <div class="ac-sub">현장 운영 및 시설 문의</div>
+      </div>
+    </div>
+
+    <div class="notice-box">
+      ⚠️ 성수기(7~8월)에는 전화 연결이 늦어질 수 있습니다. 온라인 예약 이용을 권장드립니다.
+    </div>
+  </div>
+
+  <!-- 오시는 방법 -->
+  <div class="sec-block" id="찾아오는길">
+    <div class="sec-title">찾아오는 길</div>
+
+    <table class="route-table">
+      <thead>
+        <tr>
+          <th style="width:140px">출발지</th>
+          <th>추천 경로</th>
+          <th style="width:90px;text-align:center">소요 시간</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="route-from">서울<br>(강남 기준)</td>
+          <td>
+            서울양양고속도로(60호선) → <strong>양양IC</strong> 출구 → 국도 7호선 남쪽 방향 → 현남면 → 원포리<br>
+            <span style="font-size:12px;color:#888">또는 동해고속도로 → 양양IC</span>
+          </td>
+          <td style="text-align:center"><span class="route-time">약 2시간 30분</span></td>
+        </tr>
+        <tr>
+          <td class="route-from">인천·경기<br>서부</td>
+          <td>
+            서울양양고속도로(60호선) → <strong>양양IC</strong> 출구 → 국도 7호선 남쪽 방향 → 현남면 → 원포리
+          </td>
+          <td style="text-align:center"><span class="route-time">약 2시간 50분</span></td>
+        </tr>
+        <tr>
+          <td class="route-from">춘천·강릉<br>방면</td>
+          <td>
+            동해고속도로(65호선) → <strong>현남IC</strong> 출구 → 현남면 방향 → 원포리<br>
+            <span style="font-size:12px;color:#888">현남IC에서 약 5분</span>
+          </td>
+          <td style="text-align:center"><span class="route-time">약 20분</span></td>
+        </tr>
+        <tr>
+          <td class="route-from">속초·고성</td>
+          <td>
+            국도 7호선 남쪽 방향 → 양양군 → 현남면 → 원포리<br>
+            <span style="font-size:12px;color:#888">속초시내에서 약 40분</span>
+          </td>
+          <td style="text-align:center"><span class="route-time far">약 40분</span></td>
+        </tr>
+        <tr>
+          <td class="route-from">동해·삼척</td>
+          <td>
+            동해고속도로(65호선) 북쪽 방향 → <strong>현남IC</strong> 출구 → 현남면 방향 → 원포리
+          </td>
+          <td style="text-align:center"><span class="route-time far">약 1시간</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p style="font-size:12px;color:#bbb;margin-top:10px">※ 위 소요 시간은 교통 상황에 따라 달라질 수 있습니다. 성수기 주말에는 1~2시간 추가 소요될 수 있습니다.</p>
+  </div>
+
+  <!-- 주변 정보 -->
+  <div class="sec-block" id="주변정보">
+    <div class="sec-title">주변 정보</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px">
+      <div class="contact-row" style="border-radius:4px">
+        <div class="cr-icon">🏖️</div>
+        <div>
+          <div class="cr-label">인근 해변</div>
+          <div class="cr-val">원포해변 · 동산해변</div>
+          <div class="cr-sub">도보 5분 이내</div>
+        </div>
+      </div>
+      <div class="contact-row" style="border-radius:4px">
+        <div class="cr-icon">🛒</div>
+        <div>
+          <div class="cr-label">편의점 · 마트</div>
+          <div class="cr-val">현남면 중심가</div>
+          <div class="cr-sub">차량 약 10분</div>
+        </div>
+      </div>
+      <div class="contact-row" style="border-radius:4px">
+        <div class="cr-icon">🏥</div>
+        <div>
+          <div class="cr-label">병원 · 약국</div>
+          <div class="cr-val">양양군 시내</div>
+          <div class="cr-sub">차량 약 15분</div>
+        </div>
+      </div>
+      <div class="contact-row" style="border-radius:4px">
+        <div class="cr-icon">⛽</div>
+        <div>
+          <div class="cr-label">주유소</div>
+          <div class="cr-val">현남면 방면</div>
+          <div class="cr-sub">차량 약 8분</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 주소복사 toast -->
+<div id="copyToast" style="position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);background:#333;color:#fff;padding:11px 22px;border-radius:6px;font-size:13.5px;font-weight:600;opacity:0;transition:all 0.25s;pointer-events:none;z-index:9999">
+  📋 주소가 복사되었습니다
+</div>
+
+<footer class="site-footer">
+  <div class="con">
+    <div class="ft-grid">
+      <div class="ft-brand">
+        <div class="fn">원포리해변야영장</div>
+        <div class="fi">강원특별자치도 양양군 현남면 원포리 1-11<br>원포리마을회 · 이장 조봉행<br>대표전화 010-2717-0142 · 관리 010-7330-8395</div>
+        <div class="ft-btns"><a href="reserv.html" class="fb-r">온라인 예약</a><a href="tel:010-2717-0142" class="fb-t">전화 문의</a></div>
+      </div>
+      <div class="ft-links">
+        <a href="시설안내.html">시설안내</a><a href="이용안내.html">이용안내</a>
+        <a href="공지사항.html">공지사항</a><a href="faq.html">자주 하는 질문</a><a href="오시는길.html">오시는 길</a>
+      </div>
+    </div>
+    <div class="ft-copy">© 2025 원포리해변야영장 · 원포리마을회. All rights reserved.</div>
+  </div>
+</footer>
+<script>
+(function(){var timers={};function openDd(item){var id=item.getAttribute('data-dd');if(timers[id]){clearTimeout(timers[id]);timers[id]=null;}document.querySelectorAll('.hn-dd.open').forEach(function(d){if(d.id!==id)d.classList.remove('open');});document.getElementById(id).classList.add('open');}function schedClose(id){timers[id]=setTimeout(function(){document.getElementById(id).classList.remove('open');timers[id]=null;},120);}document.querySelectorAll('.hn-item[data-dd]').forEach(function(item){var id=item.getAttribute('data-dd');var dd=document.getElementById(id);item.addEventListener('mouseenter',function(){openDd(this);});item.addEventListener('mouseleave',function(){schedClose(id);});dd.addEventListener('mouseenter',function(){if(timers[id]){clearTimeout(timers[id]);timers[id]=null;}});dd.addEventListener('mouseleave',function(){schedClose(id);});item.addEventListener('click',function(e){var href=this.getAttribute('data-href');if(href){window.location.href=href;return;}e.stopPropagation();var open=dd.classList.contains('open');document.querySelectorAll('.hn-dd').forEach(function(d){d.classList.remove('open');});if(!open)openDd(item);});});document.addEventListener('click',function(){document.querySelectorAll('.hn-dd').forEach(function(d){d.classList.remove('open');});});})();
+document.getElementById('hamBtn').addEventListener('click',function(){var n=document.getElementById('mobNav');n.style.display=n.style.display==='block'?'none':'block';});
+function copyAddr(){
+  var addr='강원특별자치도 양양군 현남면 원포리 1-11';
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(addr).then(showToast);
+  } else {
+    var ta=document.createElement('textarea');
+    ta.value=addr;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');}catch(e){}
+    document.body.removeChild(ta);
+    showToast();
+  }
+}
+function showToast(){
+  var t=document.getElementById('copyToast');
+  t.style.opacity='1';t.style.transform='translateX(-50%) translateY(0)';
+  setTimeout(function(){t.style.opacity='0';t.style.transform='translateX(-50%) translateY(20px)';},2200);
+}
+</script>
+</body>
+</html>

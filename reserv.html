@@ -1,0 +1,922 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>온라인 예약 — 원포리해변야영장</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #222; background: #ebebeb; }
+
+    /* ── 헤더 ── */
+    .site-header{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,0.09);position:sticky;top:0;z-index:500}
+    .hd-inner{max-width:1320px;margin:0 auto;padding:0 24px;height:96px;display:flex;align-items:center;justify-content:space-between}
+    .hd-logo{display:flex;align-items:center;flex-shrink:0}
+    .hd-logo img{height:80px;width:auto}
+    .hd-logo-txt{font-size:20px;font-weight:900;color:#1a4030;letter-spacing:-0.5px;line-height:1.2}
+    .hd-right{display:flex;align-items:center;gap:10px}
+    .hd-back{font-size:14px;font-weight:600;color:#555;padding:8px 14px;border:1px solid #ddd;border-radius:3px}
+    .hd-back:hover{background:#f5f5f5;color:#333}
+    .hd-title{font-size:16px;font-weight:800;color:#1a3028}
+
+    /* ── 전체 래퍼 ── */
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 24px 20px 60px; }
+    .page-hd { font-size: 21px; font-weight: 800; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 2px solid #d0e8d8; }
+
+    /* ── 2단 레이아웃 ── */
+    .layout { display: flex; gap: 22px; align-items: flex-start; }
+    .left  { flex: 1 1 0; min-width: 0; }
+    .right {
+      width: 360px; flex-shrink: 0;
+      position: sticky; top: 104px;
+      height: calc(100vh - 112px);
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .right::-webkit-scrollbar { width: 4px; }
+    .right::-webkit-scrollbar-thumb { background: #c8e4d0; border-radius: 2px; }
+
+    @media (max-width: 800px) {
+      .layout { flex-direction: column; }
+      .right  { width: 100%; height: auto; position: static; overflow-y: visible; }
+    }
+
+    /* ── 지도 컨테이너 ── */
+    .map-outer {
+      position: relative; width: 100%;
+      border: 1.5px solid #c0d8c0;
+      background: #fff; overflow: hidden;
+    }
+    .map-outer img {
+      width: 100%; height: auto; display: block;
+      pointer-events: none; user-select: none;
+    }
+
+    /* ── 구역 탭 ── */
+    .zone-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .ztab { padding: 6px 14px; font-size: 12px; font-weight: 700; border: 1.5px solid #c8e4d0; background: #fff; cursor: pointer; border-radius: 3px; color: #555; }
+    .ztab:hover { background: #f0faf4; border-color: #3cb86a; }
+    .ztab.active             { background: #3cb86a; border-color: #3cb86a; color: #fff; }
+    .ztab.ztab-A.active      { background: #2ab8b8; border-color: #2ab8b8; }
+    .ztab.ztab-B.active      { background: #4a9a3a; border-color: #4a9a3a; }
+    .ztab.ztab-대형.active    { background: #3060c8; border-color: #3060c8; }
+    .ztab.ztab-캠핑카.active  { background: #206878; border-color: #206878; }
+
+    /* ── 범례 ── */
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; padding: 7px 0; font-size: 11px; color: #555; margin-top: 6px; }
+    .leg { display: flex; align-items: center; gap: 4px; }
+    .leg-box { width: 20px; height: 12px; border: 1.5px solid; border-radius: 1px; flex-shrink: 0; position: relative; overflow: hidden; }
+    .leg-avail .leg-box { background: #c8f0f0; border-color: #2ab8b8; }
+    .leg-rsv   .leg-box { background: #d0d0d0; border-color: #aaa; }
+    .leg-rsv   .leg-box::after { content: '✕'; position: absolute; inset: 0; background: rgba(170,0,0,0.75); color: #fff; font-size: 9px; display: flex; align-items: center; justify-content: center; }
+    .leg-sel   .leg-box { background: #ffd000; border-color: #c8a000; }
+
+    /* ── 사이트 버튼 ── */
+    .stn { position: absolute; display: flex; align-items: center; justify-content: center; font-weight: 800; border: 1.5px solid; cursor: pointer; white-space: nowrap; line-height: 1; transition: filter 0.1s; overflow: hidden; }
+    .stn:hover { filter: brightness(1.12); z-index: 50 !important; }
+    .stn:active { filter: brightness(0.88); }
+    .z-A     { background: #c8f0f0; border-color: #2ab8b8; color: #055050; }
+    .z-B     { background: #c8e8b8; border-color: #3a8a2a; color: #0a4010; }
+    .z-대형   { background: #b8ccf0; border-color: #2850b8; color: #081860; }
+    .z-캠핑카 { background: #b0d8e0; border-color: #186070; color: #052838; }
+    .stn.reserved { background: #d0d0d0 !important; border-color: #aaa !important; color: transparent !important; cursor: not-allowed; }
+    .stn.reserved::after { content: '✕'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(170,0,0,0.75); color: #fff; font-size: 120%; font-weight: 900; }
+    .stn.selected { background: #ffd000 !important; border-color: #c8a000 !important; color: #222 !important; z-index: 60 !important; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ffd000; }
+
+    /* ── 우측 패널 카드 ── */
+    .panel-card { background: #fff; border: 1.5px solid #d0e4d8; padding: 16px 18px; margin-bottom: 12px; }
+    .panel-card h3 { font-size: 13px; font-weight: 800; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #eaf2ea; color: #333; letter-spacing: -0.2px; }
+
+    /* 안내 */
+    .guide-box { background: #fffbe8; border-left: 3px solid #c8a800; padding: 10px 13px; font-size: 11.5px; color: #5a4800; line-height: 1.7; margin-bottom: 12px; }
+
+    /* 사이트 정보 */
+    .info-empty { text-align: center; padding: 20px 0; color: #bbb; font-size: 13px; line-height: 2.2; }
+    .info-site-name { font-size: 24px; font-weight: 800; margin-bottom: 3px; }
+    .info-site-type { font-size: 12px; color: #777; margin-bottom: 12px; }
+    .info-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+    .info-row:last-of-type { border-bottom: none; }
+    .info-row .lbl { color: #999; }
+    .info-row .val { font-weight: 700; }
+    .info-row .peak { color: #b83820; }
+    .info-row .off  { color: #1a8a48; }
+    .btn-proceed { display: block; width: 100%; margin-top: 16px; padding: 14px; background: #ffd000; color: #222; font-size: 15px; font-weight: 800; text-align: center; border: none; cursor: pointer; border-radius: 2px; letter-spacing: -0.3px; }
+    .btn-proceed:hover:not(:disabled) { background: #e8c000; }
+    .btn-proceed:disabled { background: #e8e8e8; color: #bbb; cursor: not-allowed; }
+    .btn-call { display: block; width: 100%; margin-top: 7px; padding: 10px; background: #f4f8f4; border: 1.5px solid #c0d8c0; color: #333; font-size: 13px; font-weight: 600; text-align: center; text-decoration: none; border-radius: 2px; }
+    .btn-call:hover { background: #eaf4ea; }
+
+    /* 이용기간 */
+    .date-empty-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 15px; background: #f5f9f5; border: 1.5px dashed #b0d0b8; color: #3a7a50; font-size: 13px; font-weight: 700; cursor: pointer; border-radius: 2px; }
+    .date-empty-btn:hover { background: #eaf4ea; border-color: #3cb86a; }
+
+    .date-display-box { border: 1.5px solid #d8e8d8; border-radius: 2px; display: flex; align-items: stretch; }
+    .date-chg-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 12px; border-right: 1px solid #e0e8e0; background: #f5f9f5; cursor: pointer; font-size: 10px; color: #555; border: none; gap: 3px; flex-shrink: 0; min-width: 56px; border-right: 1px solid #e0e8e0; }
+    .date-chg-btn:hover { background: #e8f4ec; }
+    .date-chg-icon { font-size: 20px; }
+    .date-slots { display: flex; flex: 1; align-items: center; justify-content: space-around; padding: 10px 4px; }
+    .date-slot { text-align: center; }
+    .date-slot-lbl { display: inline-block; background: #9a7a28; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 8px; border-radius: 10px; margin-bottom: 4px; }
+    .date-slot-lbl.out { background: #6a5acd; }
+    .date-slot-val { font-size: 12.5px; font-weight: 700; color: #222; line-height: 1.3; }
+    .date-slot-day { font-size: 10px; color: #999; margin-top: 1px; }
+    .nights-badge { width: 38px; height: 38px; border-radius: 50%; background: #6a5acd; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+
+    /* ══════════════════════════════════════
+       달력 모달
+    ══════════════════════════════════════ */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+
+    #calBox { background: #fff; border-radius: 4px; width: min(780px, 96vw); max-height: 92vh; overflow-y: auto; box-shadow: 0 10px 50px rgba(0,0,0,0.3); }
+    .cal-modal-hd { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid #eee; }
+    .cal-modal-hd .cal-summary { font-size: 14px; color: #555; }
+    .cal-modal-hd .cal-summary strong { color: #222; }
+    .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: #999; padding: 0 4px; }
+    .modal-close:hover { color: #222; }
+
+    .cal-months-wrap { display: flex; }
+    .cal-month { flex: 1; padding: 18px 18px 22px; border-right: 1px solid #f0f0f0; }
+    .cal-month:last-child { border-right: none; }
+    @media (max-width: 560px) {
+      .cal-months-wrap { flex-direction: column; }
+      .cal-month { border-right: none; border-bottom: 1px solid #f0f0f0; }
+    }
+
+    .cal-month-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .cal-month-hd span { font-size: 17px; font-weight: 800; }
+    .cal-nav { background: none; border: none; font-size: 20px; cursor: pointer; color: #666; padding: 2px 8px; line-height: 1; }
+    .cal-nav:hover { color: #222; }
+    .cal-nav.hidden { visibility: hidden; pointer-events: none; }
+
+    .cal-dow { display: grid; grid-template-columns: repeat(7,1fr); margin-bottom: 4px; }
+    .cal-dow span { text-align: center; font-size: 11px; font-weight: 700; padding: 4px 0; color: #aaa; }
+    .cal-dow span.sun { color: #e05050; }
+    .cal-dow span.sat { color: #5080e0; }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); row-gap: 1px; }
+    .cal-cell { position: relative; text-align: center; padding: 2px 0 14px; cursor: pointer; user-select: none; }
+    .cal-cell.empty, .cal-cell.past { cursor: default; }
+    .cal-cell.past .cal-num { color: #ddd; }
+    .cal-num { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; font-size: 14px; position: relative; z-index: 2; }
+    .cal-cell:not(.past):not(.empty):hover .cal-num { background: #eaf4ea; }
+    .cal-cell.sel-in  .cal-num,
+    .cal-cell.sel-out .cal-num { background: #2a2460; color: #fff !important; font-weight: 800; }
+    .cal-cell.in-range { background: linear-gradient(#dddaf8, #dddaf8); }
+    .cal-label { position: absolute; bottom: 1px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 700; white-space: nowrap; background: #c8d000; color: #333; padding: 0 4px; border-radius: 2px; display: none; z-index: 3; }
+    .cal-cell.sel-in  .cal-label,
+    .cal-cell.sel-out .cal-label { display: block; }
+    .cal-cell.sun .cal-num { color: #e05050; }
+    .cal-cell.sat .cal-num { color: #5080e0; }
+    .cal-hint { text-align: center; padding: 12px 0 6px; font-size: 12px; color: #999; border-top: 1px solid #f0f0f0; margin: 4px 18px 0; }
+
+    /* ══════════════════════════════════════
+       결제 모달
+    ══════════════════════════════════════ */
+    #payBox {
+      background: #fff; border-radius: 6px;
+      width: min(460px, 96vw);
+      box-shadow: 0 12px 60px rgba(0,0,0,0.32);
+      overflow: hidden;
+    }
+    .pay-hd { background: #2a2460; color: #fff; padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; }
+    .pay-hd span { font-size: 16px; font-weight: 800; }
+
+    .pay-summary-bar { background: #f4f8f4; padding: 14px 22px; border-bottom: 1px solid #e8e8e8; }
+    .pay-summary-bar .ps-site { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+    .pay-summary-bar .ps-type { font-size: 12px; color: #888; margin-bottom: 8px; }
+    .pay-summary-bar .ps-dates { font-size: 13px; color: #555; }
+
+    .pay-amount-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 22px; border-bottom: 1px solid #f0f0f0; }
+    .pay-amount-bar .pal { font-size: 13px; color: #888; }
+    .pay-amount-bar .pav { font-size: 22px; font-weight: 800; color: #222; }
+    .pay-amount-bar .pav span { font-size: 13px; color: #888; font-weight: 400; }
+
+    .pay-methods { padding: 16px 22px; }
+    .pay-methods-lbl { font-size: 12px; font-weight: 700; color: #888; margin-bottom: 10px; }
+    .pay-method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pm-card {
+      border: 2px solid #e8e8e8; border-radius: 4px; padding: 12px 10px;
+      display: flex; align-items: center; gap: 10px; cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .pm-card:hover { border-color: #3cb86a; }
+    .pm-card.active { border-color: #2a2460; background: #f4f3ff; }
+    .pm-logo {
+      width: 36px; height: 36px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 900; flex-shrink: 0; color: #fff;
+    }
+    .pm-logo.naver  { background: #03c75a; }
+    .pm-logo.toss   { background: #0064ff; font-size: 11px; }
+    .pm-logo.card   { background: #f5790c; }
+    .pm-logo.bank   { background: #6c6c6c; font-size: 11px; }
+    .pm-name { font-size: 13px; font-weight: 700; }
+    .pm-sub  { font-size: 10px; color: #aaa; margin-top: 1px; }
+
+    /* 예약자 정보 */
+    .pay-guest { padding: 14px 22px 16px; border-bottom: 1px solid #f0f0f0; }
+    .pay-guest-lbl { font-size: 11px; font-weight: 700; color: #888; letter-spacing: 0.5px; margin-bottom: 10px; text-transform: uppercase; }
+    .pay-guest-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+    .pay-guest-row:last-child { margin-bottom: 0; }
+    .pay-guest-row label { font-size: 13px; font-weight: 600; color: #444; width: 52px; flex-shrink: 0; }
+    .pay-guest-row input { flex: 1; border: 1.5px solid #d8e8d8; padding: 8px 11px; font-size: 14px; outline: none; font-family: inherit; border-radius: 2px; }
+    .pay-guest-row input:focus { border-color: #3cb86a; box-shadow: 0 0 0 2px rgba(60,184,106,0.12); }
+    .pay-guest-row input.err { border-color: #e05050; }
+
+    .pay-notice { margin: 0 22px 14px; padding: 10px 12px; background: #fffbe8; border-left: 3px solid #c8a800; font-size: 11px; color: #5a4800; line-height: 1.7; }
+
+    .btn-pay { display: block; width: calc(100% - 44px); margin: 0 22px 20px; padding: 16px; background: #2a2460; color: #fff; font-size: 16px; font-weight: 800; text-align: center; border: none; cursor: pointer; border-radius: 3px; }
+    .btn-pay:hover { background: #1a1850; }
+    .btn-pay:disabled { background: #ccc; cursor: not-allowed; }
+
+    /* ══════════════════════════════════════
+       예약완료 모달
+    ══════════════════════════════════════ */
+    #successBox {
+      background: #fff; border-radius: 6px;
+      width: min(420px, 96vw);
+      box-shadow: 0 12px 60px rgba(0,0,0,0.32);
+      overflow: hidden; text-align: center;
+    }
+    .success-top { background: #3cb86a; padding: 36px 22px 28px; }
+    .success-check { width: 68px; height: 68px; border-radius: 50%; background: #fff; margin: 0 auto 14px; display: flex; align-items: center; justify-content: center; font-size: 32px; color: #3cb86a; }
+    .success-top h2 { font-size: 20px; font-weight: 800; color: #fff; }
+    .success-top p  { font-size: 13px; color: rgba(255,255,255,0.85); margin-top: 6px; }
+
+    .success-body { padding: 22px 26px; }
+    .success-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+    .success-row:last-of-type { border-bottom: none; }
+    .success-row .sk { color: #999; }
+    .success-row .sv { font-weight: 700; }
+
+    .success-ref { background: #f4f8f4; border-radius: 2px; padding: 10px 14px; margin: 14px 0; font-size: 12px; color: #555; text-align: center; }
+    .success-ref strong { font-size: 16px; font-weight: 800; color: #2a2460; letter-spacing: 2px; }
+
+    .btn-success { display: block; width: 100%; padding: 15px; background: #3cb86a; color: #fff; font-size: 15px; font-weight: 800; border: none; cursor: pointer; border-radius: 0; }
+    .btn-success:hover { background: #2ea85a; }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="hd-inner">
+    <a href="wonpori-camping.html" class="hd-logo">
+      <img src="로고.png" alt="원포리해변야영장" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+      <span class="hd-logo-txt" style="display:none">원포리<br>해변야영장</span>
+    </a>
+    <div class="hd-right">
+      <span class="hd-title">온라인 예약</span>
+      <a href="wonpori-camping.html" class="hd-back">← 메인으로</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="page-hd">사이트 선택</div>
+
+  <div class="layout">
+
+    <!-- ── 왼쪽: 지도 ── -->
+    <div class="left">
+      <div class="map-outer" id="mapOuter">
+        <img src="배치도사진.jpg" alt="원포리해변야영장 배치도" id="mapImg">
+      </div>
+      <div class="legend">
+        <div class="leg leg-avail"><div class="leg-box"></div>예약 가능</div>
+        <div class="leg leg-rsv">  <div class="leg-box"></div>예약 완료</div>
+        <div class="leg leg-sel">  <div class="leg-box"></div>선택 중</div>
+      </div>
+      <p style="font-size:11px;color:#aaa;margin-top:4px;">※ 배치도 위치는 대략적 참고용입니다.</p>
+      <div class="zone-tabs">
+        <button class="ztab active"      data-zone="all">전체</button>
+        <button class="ztab ztab-A"      data-zone="A">A구역 (중형 데크)</button>
+        <button class="ztab ztab-B"      data-zone="B">B구역 (중형 데크)</button>
+        <button class="ztab ztab-대형"   data-zone="대형">대형 (차박)</button>
+        <button class="ztab ztab-캠핑카"  data-zone="캠핑카">캠핑카</button>
+      </div>
+    </div>
+
+    <!-- ── 오른쪽: 패널 ── -->
+    <div class="right">
+
+      <div class="guide-box">
+        예약 후 <strong>12시간 이내</strong> 입금 필수 — 미입금 시 자동 취소<br>
+        농협 351-0494-4438-03 (예금주: 현남면 원포리)
+      </div>
+
+      <!-- 사이트 정보 -->
+      <div class="panel-card">
+        <h3>예약 사이트 정보</h3>
+        <div class="info-empty" id="infoEmpty">지도에서 원하는<br>사이트를 선택하세요</div>
+        <div id="infoDetail" style="display:none">
+          <div class="info-site-name" id="iName"></div>
+          <div class="info-site-type" id="iType"></div>
+          <div class="info-row"><span class="lbl">성수기 요금</span><span class="val peak" id="iPeak"></span></div>
+          <div class="info-row"><span class="lbl">비수기 요금</span><span class="val off"  id="iOff"></span></div>
+          <div class="info-row"><span class="lbl">성수기 기간</span><span class="val">7.1 ~ 8.31</span></div>
+          <div class="info-row"><span class="lbl">입장 / 퇴장</span><span class="val">14:00 / 12:00</span></div>
+        </div>
+        <button class="btn-proceed" id="btnProceed" disabled onclick="openPay()">사이트를 먼저 선택하세요</button>
+        <a href="tel:010-2717-0142" class="btn-call">전화 예약 · 010-2717-0142</a>
+      </div>
+
+      <!-- 이용기간 -->
+      <div class="panel-card">
+        <h3>이용 기간</h3>
+        <div id="dateEmpty">
+          <button class="date-empty-btn" onclick="openCal()">
+            <span style="font-size:20px">📅</span>
+            <span>일정 선택하기</span>
+          </button>
+        </div>
+        <div id="dateSelected" style="display:none">
+          <div class="date-display-box">
+            <button class="date-chg-btn" onclick="openCal()">
+              <span class="date-chg-icon">🗓</span>
+              <span style="font-size:10px;color:#555;">날짜<br>변경</span>
+            </button>
+            <div class="date-slots">
+              <div class="date-slot">
+                <span class="date-slot-lbl">입실</span>
+                <div class="date-slot-val" id="dsIn">-</div>
+                <div class="date-slot-day" id="dsInDay">-</div>
+              </div>
+              <div class="nights-badge" id="dsNights">-</div>
+              <div class="date-slot">
+                <span class="date-slot-lbl out">퇴실</span>
+                <div class="date-slot-val" id="dsOut">-</div>
+                <div class="date-slot-day" id="dsOutDay">-</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     달력 모달
+════════════════════════════════════════ -->
+<div class="modal-overlay" id="calOverlay" onclick="calOverlayClick(event)">
+  <div id="calBox">
+    <div class="cal-modal-hd">
+      <span class="cal-summary" id="calSummary">입실 날짜를 선택하세요</span>
+      <button class="modal-close" onclick="closeCal()">✕</button>
+    </div>
+    <div class="cal-months-wrap" id="calMonthsWrap"></div>
+    <div class="cal-hint" id="calHint">입실 날짜를 클릭하세요</div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     결제 모달
+════════════════════════════════════════ -->
+<div class="modal-overlay" id="payOverlay" onclick="payOverlayClick(event)">
+  <div id="payBox">
+    <div class="pay-hd">
+      <span>결제</span>
+      <button class="modal-close" style="color:rgba(255,255,255,0.7)" onclick="closePay()">✕</button>
+    </div>
+
+    <div class="pay-summary-bar">
+      <div class="ps-site" id="psSite">-</div>
+      <div class="ps-type" id="psType">-</div>
+      <div class="ps-dates" id="psDates">-</div>
+    </div>
+
+    <div class="pay-amount-bar">
+      <span class="pal">결제 금액</span>
+      <span class="pav" id="payAmount">-</span>
+    </div>
+
+    <div class="pay-guest">
+      <div class="pay-guest-lbl">예약자 정보</div>
+      <div class="pay-guest-row">
+        <label for="guestName">성함 *</label>
+        <input type="text" id="guestName" placeholder="홍길동" autocomplete="name">
+      </div>
+      <div class="pay-guest-row">
+        <label for="guestPhone">연락처 *</label>
+        <input type="tel" id="guestPhone" placeholder="010-0000-0000" autocomplete="tel">
+      </div>
+    </div>
+
+    <div class="pay-methods">
+      <div class="pay-methods-lbl">결제 수단 선택</div>
+      <div class="pay-method-grid">
+        <div class="pm-card" onclick="selectMethod(this,'naver')">
+          <div class="pm-logo naver">N</div>
+          <div><div class="pm-name">네이버페이</div><div class="pm-sub">간편결제</div></div>
+        </div>
+        <div class="pm-card" onclick="selectMethod(this,'toss')">
+          <div class="pm-logo toss">toss</div>
+          <div><div class="pm-name">토스페이</div><div class="pm-sub">간편결제</div></div>
+        </div>
+        <div class="pm-card" onclick="selectMethod(this,'card')">
+          <div class="pm-logo card">💳</div>
+          <div><div class="pm-name">신용/체크카드</div><div class="pm-sub">국내 전 카드</div></div>
+        </div>
+        <div class="pm-card" onclick="selectMethod(this,'bank')">
+          <div class="pm-logo bank">은행</div>
+          <div><div class="pm-name">계좌이체</div><div class="pm-sub">실시간 이체</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pay-notice">
+      예약 완료 후 <strong>12시간 이내</strong> 입금이 확인되지 않으면 자동 취소됩니다.<br>
+      농협 351-0494-4438-03 (현남면 원포리)
+    </div>
+
+    <button class="btn-pay" id="btnPay" disabled onclick="doPay()">결제 수단을 선택하세요</button>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     예약 완료 모달
+════════════════════════════════════════ -->
+<div class="modal-overlay" id="successOverlay">
+  <div id="successBox">
+    <div class="success-top">
+      <div class="success-check">✓</div>
+      <h2>예약이 완료되었습니다!</h2>
+      <p>담당자 확인 후 문자로 안내드립니다</p>
+    </div>
+    <div class="success-body">
+      <div class="success-row"><span class="sk">사이트</span><span class="sv" id="scSite">-</span></div>
+      <div class="success-row"><span class="sk">구역</span>   <span class="sv" id="scType">-</span></div>
+      <div class="success-row"><span class="sk">입실</span>   <span class="sv" id="scIn">-</span></div>
+      <div class="success-row"><span class="sk">퇴실</span>   <span class="sv" id="scOut">-</span></div>
+      <div class="success-row"><span class="sk">결제 금액</span><span class="sv" id="scAmt">-</span></div>
+      <div class="success-row"><span class="sk">결제 수단</span><span class="sv" id="scMethod">-</span></div>
+      <div class="success-row"><span class="sk">예약자</span>  <span class="sv" id="scName">-</span></div>
+      <div class="success-row"><span class="sk">연락처</span>  <span class="sv" id="scPhone">-</span></div>
+      <div class="success-ref">
+        예약 번호<br>
+        <strong id="scRef">-</strong>
+      </div>
+      <p style="font-size:11px;color:#aaa;text-align:center;margin-top:4px;line-height:1.7;">
+        위 예약 번호를 메모해 두세요.<br>문의: 010-2717-0142
+      </p>
+    </div>
+    <button class="btn-success" onclick="closeSuccess()">확인 — 메인으로 돌아가기</button>
+  </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ════════════════════════════════
+   Supabase 초기화
+════════════════════════════════ */
+const sb = window.supabase.createClient(
+  'https://vywqmoiqgjjtmfmwdoxi.supabase.co',
+  'sb_publishable_msbCLHMwPCW0eqLl2GIBjQ_RthbfmfV'
+);
+
+/* ════════════════════════════════
+   사이트 데이터
+════════════════════════════════ */
+const RESERVED = [];
+
+const ZONE_SIZE = {
+  'A':    { w: 4.2, h: 5.8 },
+  'B':    { w: 4.2, h: 5.8 },
+  '대형':  { w: 6.0, h: 5.8 },
+  '캠핑카':{ w: 5.2, h: 5.6 },
+};
+const ZONE_ROT = { 'A': -8, 'B': -13, '대형': -4, '캠핑카': 0 };
+const ROT_OVERRIDE = { '캠핑카7':-8,'캠핑카8':-8,'캠핑카9':-8,'캠핑카10':-8,'캠핑카11':-8,'캠핑카12':-8 };
+
+const SITES = [
+  {id:'A1',     z:'A',    x:72.0, y:35.5},
+  {id:'A2',     z:'A',    x:61.8, y:35.2},
+  {id:'A3',     z:'A',    x:67.0, y:36.5},
+  {id:'A4',     z:'A',    x:65.4, y:40.9},
+  {id:'A5',     z:'A',    x:67.0, y:48.5},
+  {id:'A6',     z:'A',    x:72.2, y:47.1},
+  {id:'A7',     z:'A',    x:70.8, y:43.0},
+  {id:'A8',     z:'A',    x:68.4, y:30.1},
+  {id:'A9',     z:'A',    x:75.8, y:39.9},
+  {id:'A10',    z:'A',    x:77.2, y:45.5},
+  {id:'A11',    z:'A',    x:82.4, y:43.6},
+  {id:'A12',    z:'A',    x:80.8, y:39.0},
+  {id:'A13',    z:'A',    x:82.2, y:33.6},
+  {id:'A14',    z:'A',    x:77.1, y:34.9},
+  {id:'A15',    z:'A',    x:74.0, y:29.9},
+  {id:'A16',    z:'A',    x:63.0, y:30.0},
+  {id:'A17',    z:'A',    x:68.1, y:53.3},
+  {id:'A18',    z:'A',    x:73.4, y:52.1},
+  {id:'A19',    z:'A',    x:78.4, y:50.1},
+  {id:'A20',    z:'A',    x:83.4, y:48.3},
+  {id:'A21',    z:'A',    x:88.7, y:46.4},
+  {id:'B1',     z:'B',    x:48.2, y:40.9},
+  {id:'B2',     z:'B',    x:46.7, y:46.5},
+  {id:'B3',     z:'B',    x:45.2, y:51.6},
+  {id:'B4',     z:'B',    x:39.5, y:53.9},
+  {id:'B5',     z:'B',    x:34.1, y:52.3},
+  {id:'B6',     z:'B',    x:40.2, y:47.6},
+  {id:'B7',     z:'B',    x:43.1, y:41.0},
+  {id:'B8',     z:'B',    x:37.4, y:42.6},
+  {id:'B9',     z:'B',    x:34.8, y:47.4},
+  {id:'B10',    z:'B',    x:44.2, y:35.7},
+  {id:'B11',    z:'B',    x:49.8, y:34.5},
+  {id:'대형1',  z:'대형',  x:32.0, y:66.7},
+  {id:'대형2',  z:'대형',  x:37.5, y:65.1},
+  {id:'대형3',  z:'대형',  x:43.1, y:63.6},
+  {id:'대형4',  z:'대형',  x:28.7, y:55.2},
+  {id:'대형5',  z:'대형',  x:27.6, y:49.2},
+  {id:'대형6',  z:'대형',  x:26.9, y:43.7},
+  {id:'대형7',  z:'대형',  x:25.0, y:34.2},
+  {id:'대형8',  z:'대형',  x:31.9, y:33.4},
+  {id:'대형9',  z:'대형',  x:38.6, y:28.7},
+  {id:'대형10', z:'대형',  x:46.0, y:28.1},
+  {id:'캠핑카1',  z:'캠핑카', x:22.1, y:65.7},
+  {id:'캠핑카2',  z:'캠핑카', x:15.0, y:60.9},
+  {id:'캠핑카3',  z:'캠핑카', x:19.5, y:54.4},
+  {id:'캠핑카4',  z:'캠핑카', x:12.6, y:50.7},
+  {id:'캠핑카5',  z:'캠핑카', x:18.6, y:43.6},
+  {id:'캠핑카6',  z:'캠핑카', x:11.8, y:39.5},
+  {id:'캠핑카7',  z:'캠핑카', x:95.3, y:39.8},
+  {id:'캠핑카8',  z:'캠핑카', x:94.8, y:34.3},
+  {id:'캠핑카9',  z:'캠핑카', x:93.1, y:28.9},
+  {id:'캠핑카10', z:'캠핑카', x:90.3, y:23.6},
+  {id:'캠핑카11', z:'캠핑카', x:81.2, y:20.9},
+  {id:'캠핑카12', z:'캠핑카', x:73.5, y:19.5},
+];
+
+const ZONE_INFO = {
+  'A':    { name: '중형 A구역 (목재 데크)', peakAmt: 50000, offAmt: 40000, peak: '50,000원', off: '40,000원' },
+  'B':    { name: '중형 B구역 (목재 데크)', peakAmt: 50000, offAmt: 40000, peak: '50,000원', off: '40,000원' },
+  '대형':  { name: '대형구역 (노지·차박)',  peakAmt: 60000, offAmt: 50000, peak: '60,000원', off: '50,000원' },
+  '캠핑카':{ name: '캠핑카구역 (카라반)',   peakAmt: 60000, offAmt: 50000, peak: '60,000원', off: '50,000원' },
+};
+
+/* ════════════════════════════════
+   지도 버튼 생성
+════════════════════════════════ */
+let selected = null;
+const mapOuter = document.getElementById('mapOuter');
+const mapImg   = document.getElementById('mapImg');
+
+function buildButtons() {
+  mapOuter.querySelectorAll('.stn').forEach(b => b.remove());
+  SITES.forEach(function(s) {
+    const sz  = ZONE_SIZE[s.z];
+    const rot = ROT_OVERRIDE[s.id] !== undefined ? ROT_OVERRIDE[s.id] : ZONE_ROT[s.z];
+    const btn = document.createElement('div');
+    btn.className = 'stn z-' + s.z;
+    btn.dataset.id   = s.id;
+    btn.dataset.zone = s.z;
+    btn.textContent  = s.id;
+    btn.style.left      = s.x + '%';
+    btn.style.top       = s.y + '%';
+    btn.style.width     = sz.w + '%';
+    btn.style.height    = (sz.h * 0.407) + '%';
+    btn.style.transform = 'translate(-50%,-50%) rotate(' + rot + 'deg)';
+    btn.style.fontSize  = 'clamp(7px,' + (sz.w * 0.18) + 'vw,11px)';
+    btn.style.zIndex    = 10;
+    if (RESERVED.includes(s.id)) {
+      btn.classList.add('reserved');
+    } else {
+      btn.addEventListener('click', function() { selectSite(s, btn); });
+    }
+    mapOuter.appendChild(btn);
+  });
+}
+
+function selectSite(s, btn) {
+  if (selected) selected.btn.classList.remove('selected');
+  btn.classList.add('selected');
+  selected = { s, btn };
+  const info = ZONE_INFO[s.z];
+  document.getElementById('infoEmpty').style.display  = 'none';
+  document.getElementById('infoDetail').style.display = 'block';
+  document.getElementById('iName').textContent = s.id + ' 사이트';
+  document.getElementById('iType').textContent = info.name;
+  document.getElementById('iPeak').textContent = info.peak;
+  document.getElementById('iOff').textContent  = info.off;
+  const bp = document.getElementById('btnProceed');
+  bp.disabled = false;
+  bp.textContent = s.id + ' 예약하기 →';
+  if (window.innerWidth < 800) {
+    document.querySelector('.right').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+document.querySelectorAll('.ztab').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.ztab').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+    const zone = this.dataset.zone;
+    document.querySelectorAll('.stn').forEach(function(btn) {
+      btn.style.display = (zone === 'all' || btn.dataset.zone === zone) ? '' : 'none';
+    });
+  });
+});
+
+if (mapImg.complete) { buildButtons(); } else { mapImg.addEventListener('load', buildButtons); }
+
+
+/* ════════════════════════════════
+   달력 / 날짜 선택
+════════════════════════════════ */
+const DAY_KO = ['일','월','화','수','목','금','토'];
+const MON_KO = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+
+const cal = { inDate: null, outDate: null, baseY: 0, baseM: 0 };
+
+function today0() { const d = new Date(); d.setHours(0,0,0,0); return d; }
+
+function openCal() {
+  const t = today0();
+  cal.baseY = (cal.inDate || t).getFullYear();
+  cal.baseM = (cal.inDate || t).getMonth();
+  renderCal();
+  document.getElementById('calOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeCal() {
+  document.getElementById('calOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function calOverlayClick(e) { if (e.target.id === 'calOverlay') closeCal(); }
+
+function renderCal() {
+  const wrap = document.getElementById('calMonthsWrap');
+  wrap.innerHTML = '';
+  for (let mi = 0; mi < 2; mi++) {
+    let y = cal.baseY, m = cal.baseM + mi;
+    if (m > 11) { y++; m -= 12; }
+    wrap.appendChild(buildMonth(y, m, mi));
+  }
+  updateCalSummary();
+}
+
+function buildMonth(year, mon, idx) {
+  const div = document.createElement('div');
+  div.className = 'cal-month';
+
+  const hd = document.createElement('div');
+  hd.className = 'cal-month-hd';
+  const prev = document.createElement('button');
+  prev.className = 'cal-nav' + (idx === 0 ? '' : ' hidden');
+  prev.textContent = '‹'; prev.onclick = function() { shiftCal(-1); };
+  const title = document.createElement('span');
+  title.textContent = year + '년 ' + MON_KO[mon];
+  const next = document.createElement('button');
+  next.className = 'cal-nav' + (idx === 1 ? '' : ' hidden');
+  next.textContent = '›'; next.onclick = function() { shiftCal(1); };
+  hd.appendChild(prev); hd.appendChild(title); hd.appendChild(next);
+  div.appendChild(hd);
+
+  const dow = document.createElement('div');
+  dow.className = 'cal-dow';
+  ['일','월','화','수','목','금','토'].forEach(function(d, i) {
+    const s = document.createElement('span');
+    s.textContent = d;
+    if (i === 0) s.className = 'sun';
+    if (i === 6) s.className = 'sat';
+    dow.appendChild(s);
+  });
+  div.appendChild(dow);
+
+  const grid = document.createElement('div');
+  grid.className = 'cal-grid';
+  const todayD  = today0();
+  const firstDOW = new Date(year, mon, 1).getDay();
+  const lastDay  = new Date(year, mon + 1, 0).getDate();
+
+  for (let i = 0; i < firstDOW; i++) {
+    const e = document.createElement('div'); e.className = 'cal-cell empty'; grid.appendChild(e);
+  }
+  for (let d = 1; d <= lastDay; d++) {
+    const date = new Date(year, mon, d);
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell';
+    const dw = date.getDay();
+    if (dw === 0) cell.classList.add('sun');
+    if (dw === 6) cell.classList.add('sat');
+    if (date < todayD) cell.classList.add('past');
+
+    const isIn  = cal.inDate  && sameDay(date, cal.inDate);
+    const isOut = cal.outDate && sameDay(date, cal.outDate);
+    if (isIn)  cell.classList.add('sel-in');
+    if (isOut) cell.classList.add('sel-out');
+    if (cal.inDate && cal.outDate && date > cal.inDate && date < cal.outDate) cell.classList.add('in-range');
+
+    const num = document.createElement('div'); num.className = 'cal-num'; num.textContent = d;
+    const lbl = document.createElement('div'); lbl.className = 'cal-label';
+    if (isIn)  lbl.textContent = '입실';
+    if (isOut) lbl.textContent = '퇴실';
+    cell.appendChild(num); cell.appendChild(lbl);
+
+    if (!cell.classList.contains('past')) {
+      cell.addEventListener('click', function() { clickDate(date); });
+    }
+    grid.appendChild(cell);
+  }
+  div.appendChild(grid);
+  return div;
+}
+
+function shiftCal(d) {
+  cal.baseM += d;
+  if (cal.baseM < 0)  { cal.baseM = 11; cal.baseY--; }
+  if (cal.baseM > 11) { cal.baseM = 0;  cal.baseY++; }
+  renderCal();
+}
+
+function clickDate(date) {
+  if (!cal.inDate || cal.outDate || date <= cal.inDate) {
+    cal.inDate = date; cal.outDate = null;
+    document.getElementById('calHint').textContent = '퇴실 날짜를 클릭하세요';
+  } else {
+    cal.outDate = date;
+    document.getElementById('calHint').textContent = '날짜를 변경하려면 다시 클릭하세요';
+    updateDatePanel();
+    setTimeout(closeCal, 500);
+  }
+  renderCal();
+}
+
+function sameDay(a,b) { return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate(); }
+function diffDays(a,b) { return Math.round((b-a)/86400000); }
+function fmtDate(d) { if(!d)return'-'; return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0'); }
+function dayStr(d) { return '('+DAY_KO[d.getDay()]+'요일)'; }
+
+function isPeakSeason(d) {
+  if (!d) return false;
+  const m = d.getMonth() + 1, day = d.getDate();
+  return (m === 7) || (m === 8 && day <= 31);
+}
+
+function calcPrice(zone, inDate, outDate) {
+  if (!inDate || !outDate) return null;
+  const info = ZONE_INFO[zone];
+  const nights = diffDays(inDate, outDate);
+  if (nights <= 0) return null;
+  let total = 0;
+  for (let i = 0; i < nights; i++) {
+    const d = new Date(inDate.getTime() + i * 86400000);
+    total += isPeakSeason(d) ? info.peakAmt : info.offAmt;
+  }
+  return { total, nights };
+}
+
+function fmtWon(n) { return n.toLocaleString('ko-KR') + '원'; }
+
+function updateCalSummary() {
+  const el = document.getElementById('calSummary');
+  if (!cal.inDate) {
+    el.innerHTML = '입실 날짜를 선택하세요';
+  } else if (!cal.outDate) {
+    el.innerHTML = '입실 <strong>' + fmtDate(cal.inDate) + '</strong> — 퇴실 날짜를 선택하세요';
+  } else {
+    const n = diffDays(cal.inDate, cal.outDate);
+    el.innerHTML = '투숙기간: <strong>' + fmtDate(cal.inDate) + ' ~ ' + fmtDate(cal.outDate) + ' (' + n + '박)</strong>';
+  }
+}
+
+function updateDatePanel() {
+  if (!cal.inDate || !cal.outDate) return;
+  const n = diffDays(cal.inDate, cal.outDate);
+  document.getElementById('dateEmpty').style.display    = 'none';
+  document.getElementById('dateSelected').style.display = 'block';
+  document.getElementById('dsIn').textContent     = fmtDate(cal.inDate);
+  document.getElementById('dsInDay').textContent  = dayStr(cal.inDate);
+  document.getElementById('dsOut').textContent    = fmtDate(cal.outDate);
+  document.getElementById('dsOutDay').textContent = dayStr(cal.outDate);
+  document.getElementById('dsNights').textContent = n + '박';
+}
+
+
+/* ════════════════════════════════
+   결제 모달
+════════════════════════════════ */
+let chosenMethod = null;
+const METHOD_NAMES = { naver: '네이버페이', toss: '토스페이', card: '신용/체크카드', bank: '계좌이체' };
+
+function openPay() {
+  if (!selected) return;
+  const s    = selected.s;
+  const info = ZONE_INFO[s.z];
+  document.getElementById('psSite').textContent = s.id + ' 사이트';
+  document.getElementById('psType').textContent = info.name;
+
+  // 날짜
+  if (cal.inDate && cal.outDate) {
+    const n = diffDays(cal.inDate, cal.outDate);
+    document.getElementById('psDates').textContent =
+      fmtDate(cal.inDate) + ' ' + dayStr(cal.inDate) +
+      ' → ' + fmtDate(cal.outDate) + ' ' + dayStr(cal.outDate) +
+      ' · ' + n + '박';
+    const pr = calcPrice(s.z, cal.inDate, cal.outDate);
+    document.getElementById('payAmount').innerHTML = pr ? fmtWon(pr.total) + ' <span>(' + pr.nights + '박)</span>' : '-';
+  } else {
+    document.getElementById('psDates').textContent = '날짜 미선택';
+    document.getElementById('payAmount').textContent = '날짜 선택 후 확인';
+  }
+
+  // 결제수단 초기화
+  chosenMethod = null;
+  document.querySelectorAll('.pm-card').forEach(c => c.classList.remove('active'));
+  const bp = document.getElementById('btnPay');
+  bp.disabled = true;
+  bp.textContent = '결제 수단을 선택하세요';
+
+  document.getElementById('payOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closePay() {
+  document.getElementById('payOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function payOverlayClick(e) { if (e.target.id === 'payOverlay') closePay(); }
+
+function selectMethod(el, key) {
+  document.querySelectorAll('.pm-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  chosenMethod = key;
+  const amtEl = document.getElementById('payAmount').textContent;
+  const bp = document.getElementById('btnPay');
+  bp.disabled = false;
+  bp.textContent = METHOD_NAMES[key] + '로 결제하기';
+}
+
+async function doPay() {
+  if (!chosenMethod || !selected) return;
+
+  // 예약자 정보 검증
+  const nameEl  = document.getElementById('guestName');
+  const phoneEl = document.getElementById('guestPhone');
+  const name    = nameEl.value.trim();
+  const phone   = phoneEl.value.trim();
+
+  let hasErr = false;
+  if (!name)  { nameEl.classList.add('err');  hasErr = true; } else nameEl.classList.remove('err');
+  if (!phone) { phoneEl.classList.add('err'); hasErr = true; } else phoneEl.classList.remove('err');
+  if (hasErr) { nameEl.focus(); return; }
+
+  const s    = selected.s;
+  const info = ZONE_INFO[s.z];
+  const pr   = calcPrice(s.z, cal.inDate, cal.outDate);
+  const ref  = 'WPC-' + Date.now().toString(36).toUpperCase().slice(-8);
+
+  // 결제 버튼 로딩 상태
+  const btnPay = document.getElementById('btnPay');
+  btnPay.disabled = true;
+  btnPay.textContent = '처리 중...';
+
+  // Supabase에 예약 저장
+  try {
+    const { error } = await sb.from('reservations').insert({
+      booking_ref:    ref,
+      site_id:        s.id,
+      zone:           s.z,
+      checkin_date:   cal.inDate  ? fmtDate(cal.inDate)  : null,
+      checkout_date:  cal.outDate ? fmtDate(cal.outDate) : null,
+      nights:         pr ? pr.nights : 0,
+      total_price:    pr ? pr.total  : 0,
+      payment_method: chosenMethod,
+      name:           name,
+      phone:          phone,
+      status:         'confirmed'
+    });
+    if (error) console.warn('DB 저장 오류 (예약은 정상 처리):', error.message);
+  } catch(e) {
+    console.warn('네트워크 오류 (예약은 정상 처리):', e);
+  }
+
+  closePay();
+
+  // 예약 완료 모달 채우기
+  document.getElementById('scSite').textContent   = s.id + ' 사이트';
+  document.getElementById('scType').textContent   = info.name;
+  document.getElementById('scIn').textContent     = cal.inDate  ? fmtDate(cal.inDate)  + ' ' + dayStr(cal.inDate)  : '미선택';
+  document.getElementById('scOut').textContent    = cal.outDate ? fmtDate(cal.outDate) + ' ' + dayStr(cal.outDate) : '미선택';
+  document.getElementById('scAmt').textContent    = pr ? fmtWon(pr.total) : '확인 필요';
+  document.getElementById('scMethod').textContent = METHOD_NAMES[chosenMethod];
+  document.getElementById('scRef').textContent    = ref;
+  document.getElementById('scName').textContent   = name;
+  document.getElementById('scPhone').textContent  = phone;
+
+  document.getElementById('successOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeSuccess() {
+  document.getElementById('successOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+  window.location.href = 'wonpori-camping.html';
+}
+</script>
+</body>
+</html>

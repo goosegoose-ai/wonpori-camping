@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>예약 관리 — 원포리해변야영장</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#f0f2f5;color:#222;min-height:100vh}
+
+    /* ── 로그인 화면 ── */
+    #loginScreen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}
+    .login-box{background:#fff;width:min(400px,100%);border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,0.12);overflow:hidden}
+    .login-hd{background:linear-gradient(135deg,#1a4030,#2a6040);padding:28px 32px;color:#fff}
+    .login-hd h1{font-size:18px;font-weight:800;margin-bottom:4px}
+    .login-hd p{font-size:13px;opacity:0.65}
+    .login-body{padding:28px 32px}
+    .login-field{margin-bottom:16px}
+    .login-field label{display:block;font-size:13px;font-weight:600;color:#555;margin-bottom:6px}
+    .login-field input{width:100%;border:1.5px solid #ddd;padding:10px 14px;font-size:14px;border-radius:4px;outline:none;font-family:inherit}
+    .login-field input:focus{border-color:#3cb86a;box-shadow:0 0 0 3px rgba(60,184,106,0.12)}
+    .btn-login{width:100%;background:#3cb86a;color:#fff;border:none;padding:13px;font-size:15px;font-weight:800;border-radius:4px;cursor:pointer;margin-top:4px}
+    .btn-login:hover{background:#2ea85a}
+    .login-err{background:#fff0f0;border:1px solid #f5c0c0;color:#c03030;font-size:13px;padding:10px 14px;border-radius:4px;margin-bottom:14px;display:none}
+
+    /* ── 관리자 화면 ── */
+    #adminScreen{display:none}
+    .admin-header{background:#1a3028;color:#fff;padding:0 28px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+    .admin-header h1{font-size:16px;font-weight:800;letter-spacing:-0.3px}
+    .admin-header-right{display:flex;align-items:center;gap:14px}
+    .admin-user{font-size:13px;opacity:0.65}
+    .btn-logout{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:6px 14px;font-size:12px;font-weight:600;border-radius:3px;cursor:pointer}
+    .btn-logout:hover{background:rgba(255,255,255,0.2)}
+
+    .admin-body{max-width:1200px;margin:0 auto;padding:28px 24px 60px}
+
+    /* ── 통계 카드 ── */
+    .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
+    @media(max-width:700px){.stat-grid{grid-template-columns:repeat(2,1fr)}}
+    .stat-card{background:#fff;border-radius:6px;padding:18px 20px;box-shadow:0 1px 4px rgba(0,0,0,0.07)}
+    .stat-label{font-size:12px;color:#888;font-weight:600;margin-bottom:6px}
+    .stat-val{font-size:26px;font-weight:900;color:#1a3028}
+    .stat-val.green{color:#3cb86a}
+    .stat-val.orange{color:#e07020}
+    .stat-val.blue{color:#2050b8}
+
+    /* ── 필터 바 ── */
+    .filter-bar{background:#fff;border-radius:6px;padding:16px 20px;margin-bottom:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;box-shadow:0 1px 4px rgba(0,0,0,0.07)}
+    .filter-bar select,.filter-bar input{border:1.5px solid #ddd;padding:7px 12px;font-size:13px;border-radius:4px;outline:none;font-family:inherit;background:#fff}
+    .filter-bar select:focus,.filter-bar input:focus{border-color:#3cb86a}
+    .filter-label{font-size:13px;font-weight:600;color:#555;white-space:nowrap}
+    .btn-refresh{background:#3cb86a;color:#fff;border:none;padding:8px 16px;font-size:13px;font-weight:700;border-radius:4px;cursor:pointer;margin-left:auto}
+    .btn-refresh:hover{background:#2ea85a}
+    .btn-refresh:disabled{background:#ccc;cursor:not-allowed}
+
+    /* ── 테이블 ── */
+    .table-wrap{background:#fff;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,0.07);overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:900px}
+    thead tr{background:#1a3028}
+    thead th{padding:12px 14px;color:#fff;font-weight:700;text-align:left;font-size:12px;letter-spacing:0.3px;white-space:nowrap}
+    thead th:first-child{border-radius:6px 0 0 0}
+    thead th:last-child{border-radius:0 6px 0 0}
+    tbody tr{border-bottom:1px solid #f0f0f0;transition:background 0.1s}
+    tbody tr:hover{background:#f8fdf8}
+    tbody td{padding:12px 14px;vertical-align:middle}
+    .td-ref{font-family:monospace;font-size:12px;color:#3cb86a;font-weight:700}
+    .td-name{font-weight:700}
+    .td-phone{font-size:12.5px;color:#555}
+    .td-site{font-weight:700;color:#1a3028}
+    .td-zone{font-size:12px;background:#e8f5ee;color:#2a7040;padding:2px 8px;border-radius:10px;white-space:nowrap}
+    .td-date{font-size:12.5px;color:#555;white-space:nowrap}
+    .td-nights{text-align:center;font-weight:700}
+    .td-price{font-weight:700;color:#1a3028;white-space:nowrap}
+    .td-method{font-size:12px;color:#666}
+    .td-created{font-size:11.5px;color:#aaa;white-space:nowrap}
+
+    /* 상태 배지 */
+    .status-badge{display:inline-block;padding:3px 10px;border-radius:10px;font-size:11.5px;font-weight:700;white-space:nowrap}
+    .status-confirmed{background:#e8f5ee;color:#2a7040}
+    .status-pending  {background:#fff8e0;color:#7a5000}
+    .status-cancelled{background:#fef0f0;color:#c03030}
+
+    /* 상태 변경 셀렉트 */
+    .status-select{border:1px solid #ddd;padding:4px 8px;font-size:12px;border-radius:4px;outline:none;font-family:inherit;cursor:pointer;background:#fff}
+    .status-select:focus{border-color:#3cb86a}
+
+    /* ── 빈 상태 ── */
+    .empty-row td{text-align:center;padding:48px;color:#aaa;font-size:14px}
+
+    /* ── 로딩 ── */
+    .loading{text-align:center;padding:48px;color:#aaa}
+    .loading::after{content:'...';animation:dots 1.2s steps(3,end) infinite}
+    @keyframes dots{0%,30%{content:'.'} 60%{content:'..'} 90%,100%{content:'...'}}
+
+    /* ── 토스트 ── */
+    #toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:#1a3028;color:#fff;padding:11px 22px;border-radius:6px;font-size:13.5px;font-weight:600;opacity:0;transition:all 0.22s;pointer-events:none;z-index:9999;white-space:nowrap}
+    #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════
+     로그인 화면
+══════════════════════════════════ -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-hd">
+      <h1>🏕 원포리해변야영장</h1>
+      <p>예약 관리자 로그인</p>
+    </div>
+    <div class="login-body">
+      <div class="login-err" id="loginErr">이메일 또는 비밀번호가 올바르지 않습니다.</div>
+      <div class="login-field">
+        <label>이메일</label>
+        <input type="email" id="loginEmail" placeholder="admin@example.com" autocomplete="email">
+      </div>
+      <div class="login-field">
+        <label>비밀번호</label>
+        <input type="password" id="loginPw" placeholder="••••••••" autocomplete="current-password"
+               onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn-login" id="btnLogin" onclick="doLogin()">로그인</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     관리자 화면
+══════════════════════════════════ -->
+<div id="adminScreen">
+  <header class="admin-header">
+    <h1>🏕 원포리해변야영장 — 예약 관리</h1>
+    <div class="admin-header-right">
+      <span class="admin-user" id="adminEmail">-</span>
+      <button class="btn-logout" onclick="doLogout()">로그아웃</button>
+    </div>
+  </header>
+
+  <div class="admin-body">
+
+    <!-- 통계 카드 -->
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">전체 예약</div>
+        <div class="stat-val" id="statTotal">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">확정</div>
+        <div class="stat-val green" id="statConfirmed">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">대기 중</div>
+        <div class="stat-val orange" id="statPending">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">오늘 접수</div>
+        <div class="stat-val blue" id="statToday">-</div>
+      </div>
+    </div>
+
+    <!-- 필터 -->
+    <div class="filter-bar">
+      <span class="filter-label">상태:</span>
+      <select id="filterStatus" onchange="loadReservations()">
+        <option value="">전체</option>
+        <option value="confirmed">확정</option>
+        <option value="pending">대기 중</option>
+        <option value="cancelled">취소</option>
+      </select>
+      <span class="filter-label">구역:</span>
+      <select id="filterZone" onchange="loadReservations()">
+        <option value="">전체</option>
+        <option value="A">A구역</option>
+        <option value="B">B구역</option>
+        <option value="대형">대형</option>
+        <option value="캠핑카">캠핑카</option>
+      </select>
+      <input type="text" id="filterSearch" placeholder="이름·연락처·예약번호 검색" style="width:220px"
+             oninput="loadReservations()">
+      <button class="btn-refresh" id="btnRefresh" onclick="loadAll()">🔄 새로고침</button>
+    </div>
+
+    <!-- 테이블 -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>예약번호</th>
+            <th>예약자</th>
+            <th>연락처</th>
+            <th>사이트</th>
+            <th>구역</th>
+            <th>입실</th>
+            <th>퇴실</th>
+            <th>박</th>
+            <th>금액</th>
+            <th>결제</th>
+            <th>상태</th>
+            <th>접수일시</th>
+          </tr>
+        </thead>
+        <tbody id="reservTable">
+          <tr><td colspan="12" class="loading">불러오는 중</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPA_URL = 'https://vywqmoiqgjjtmfmwdoxi.supabase.co';
+const SUPA_KEY = 'sb_publishable_msbCLHMwPCW0eqLl2GIBjQ_RthbfmfV';
+const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+
+const METHOD_KO = { naver:'네이버페이', toss:'토스페이', card:'신용/체크', bank:'계좌이체' };
+
+/* ── 로그인 ── */
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pw    = document.getElementById('loginPw').value;
+  const btn   = document.getElementById('btnLogin');
+  const errEl = document.getElementById('loginErr');
+
+  if (!email || !pw) { errEl.style.display='block'; errEl.textContent='이메일과 비밀번호를 입력해주세요.'; return; }
+
+  btn.disabled = true; btn.textContent = '로그인 중...';
+  errEl.style.display = 'none';
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+
+  btn.disabled = false; btn.textContent = '로그인';
+
+  if (error) {
+    errEl.style.display = 'block';
+    errEl.textContent = '이메일 또는 비밀번호가 올바르지 않습니다.';
+    return;
+  }
+
+  showAdmin(data.user.email);
+}
+
+function showAdmin(email) {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('adminScreen').style.display = 'block';
+  document.getElementById('adminEmail').textContent = email;
+  loadAll();
+}
+
+async function doLogout() {
+  await sb.auth.signOut();
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('adminScreen').style.display = 'none';
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('loginPw').value = '';
+}
+
+/* ── 세션 자동 복원 ── */
+(async function() {
+  const { data } = await sb.auth.getSession();
+  if (data.session) showAdmin(data.session.user.email);
+})();
+
+/* ── 데이터 로드 ── */
+let allData = [];
+
+async function loadAll() {
+  const btn = document.getElementById('btnRefresh');
+  btn.disabled = true; btn.textContent = '로딩 중...';
+
+  const { data, error } = await sb
+    .from('reservations')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  btn.disabled = false; btn.textContent = '🔄 새로고침';
+
+  if (error) { showToast('❌ 데이터 로드 실패: ' + error.message); return; }
+
+  allData = data || [];
+  updateStats();
+  loadReservations();
+}
+
+function updateStats() {
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('statTotal').textContent     = allData.length;
+  document.getElementById('statConfirmed').textContent = allData.filter(r=>r.status==='confirmed').length;
+  document.getElementById('statPending').textContent   = allData.filter(r=>r.status==='pending').length;
+  document.getElementById('statToday').textContent     = allData.filter(r=>r.created_at && r.created_at.slice(0,10)===today).length;
+}
+
+function loadReservations() {
+  const statusFilter = document.getElementById('filterStatus').value;
+  const zoneFilter   = document.getElementById('filterZone').value;
+  const searchVal    = document.getElementById('filterSearch').value.trim().toLowerCase();
+
+  let rows = allData;
+  if (statusFilter) rows = rows.filter(r => r.status === statusFilter);
+  if (zoneFilter)   rows = rows.filter(r => r.zone === zoneFilter);
+  if (searchVal)    rows = rows.filter(r =>
+    (r.name||'').toLowerCase().includes(searchVal) ||
+    (r.phone||'').includes(searchVal) ||
+    (r.booking_ref||'').toLowerCase().includes(searchVal)
+  );
+
+  renderTable(rows);
+}
+
+function renderTable(rows) {
+  const tbody = document.getElementById('reservTable');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="12" class="empty-row">예약 내역이 없습니다.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.map(r => {
+    const statusClass = r.status === 'confirmed' ? 'status-confirmed' :
+                        r.status === 'pending'   ? 'status-pending'   : 'status-cancelled';
+    const statusKo    = r.status === 'confirmed' ? '확정' :
+                        r.status === 'pending'   ? '대기 중' : '취소';
+    const createdAt = r.created_at
+      ? new Date(r.created_at).toLocaleString('ko-KR', {year:'2-digit',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})
+      : '-';
+
+    return `
+      <tr>
+        <td><span class="td-ref">${r.booking_ref||'-'}</span></td>
+        <td><span class="td-name">${r.name||'-'}</span></td>
+        <td><span class="td-phone">${r.phone||'-'}</span></td>
+        <td><span class="td-site">${r.site_id||'-'}</span></td>
+        <td><span class="td-zone">${r.zone||'-'}</span></td>
+        <td><span class="td-date">${r.checkin_date||'-'}</span></td>
+        <td><span class="td-date">${r.checkout_date||'-'}</span></td>
+        <td class="td-nights">${r.nights||0}박</td>
+        <td class="td-price">${r.total_price ? r.total_price.toLocaleString()+'원' : '-'}</td>
+        <td class="td-method">${METHOD_KO[r.payment_method]||r.payment_method||'-'}</td>
+        <td>
+          <select class="status-select" onchange="updateStatus('${r.id}', this.value)" title="상태 변경">
+            <option value="confirmed" ${r.status==='confirmed'?'selected':''}>✅ 확정</option>
+            <option value="pending"   ${r.status==='pending'  ?'selected':''}>⏳ 대기 중</option>
+            <option value="cancelled" ${r.status==='cancelled'?'selected':''}>❌ 취소</option>
+          </select>
+        </td>
+        <td class="td-created">${createdAt}</td>
+      </tr>`;
+  }).join('');
+}
+
+/* ── 상태 변경 ── */
+async function updateStatus(id, newStatus) {
+  const { error } = await sb
+    .from('reservations')
+    .update({ status: newStatus })
+    .eq('id', id);
+
+  if (error) {
+    showToast('❌ 상태 변경 실패');
+    loadAll(); // 원래 상태로 복원
+    return;
+  }
+
+  // 로컬 데이터 업데이트
+  const row = allData.find(r => r.id === id);
+  if (row) row.status = newStatus;
+  updateStats();
+
+  const labels = { confirmed:'확정', pending:'대기 중', cancelled:'취소' };
+  showToast('✅ 상태가 "' + (labels[newStatus]||newStatus) + '"으로 변경되었습니다');
+}
+
+/* ── 토스트 ── */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>사이트 위치 조정 도구</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Malgun Gothic', sans-serif; background: #1e2a1e; color: #fff; }
+
+    /* 안내 바 */
+    .topbar {
+      background: #2c5f3a; padding: 12px 20px;
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      position: sticky; top: 0; z-index: 1000;
+    }
+    .topbar h1 { font-size: 15px; font-weight: 800; color: #fff; }
+    .topbar p  { font-size: 12px; color: #a8cba8; }
+    .topbar-btns { display: flex; gap: 8px; margin-left: auto; }
+    .btn-copy { background: #ffd000; color: #222; border: none; padding: 8px 16px; font-size: 13px; font-weight: 800; cursor: pointer; border-radius: 3px; }
+    .btn-reset { background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px; font-size: 13px; cursor: pointer; border-radius: 3px; }
+
+    /* 지도 영역 */
+    .map-wrap { position: relative; user-select: none; margin: 0 auto; }
+    .map-wrap img { display: block; width: 100%; pointer-events: none; }
+
+    /* 사이트 버튼 */
+    .stn {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 3px 6px; min-width: 44px;
+      font-size: 11px; font-weight: 700; text-align: center;
+      border-radius: 2px; cursor: grab; white-space: nowrap;
+      border: 1.5px solid; line-height: 1.4;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+      transition: box-shadow 0.1s;
+    }
+    .stn:active { cursor: grabbing; box-shadow: 0 4px 12px rgba(0,0,0,0.5); z-index: 500 !important; }
+    .stn.dragging { opacity: 0.85; z-index: 999 !important; }
+
+    .z-A      { background: #dff7f7; border-color: #2ab8b8; color: #0a5050; }
+    .z-B      { background: #e4f6dc; border-color: #4a9a3a; color: #1a4820; }
+    .z-대형    { background: #dce8fc; border-color: #3060c8; color: #102080; }
+    .z-캠핑카  { background: #d8eef4; border-color: #206878; color: #0a3848; }
+
+    /* 좌표 출력 */
+    .output-area {
+      background: #0e1a0e; padding: 20px;
+      display: none;
+    }
+    .output-area h2 { font-size: 14px; color: #3cb86a; margin-bottom: 10px; }
+    .output-area p  { font-size: 12px; color: #7aaa7a; margin-bottom: 12px; }
+    textarea {
+      width: 100%; height: 500px; background: #182818;
+      color: #8ef0a0; font-family: monospace; font-size: 12px;
+      border: 1px solid #2a5a2a; padding: 12px; resize: vertical;
+    }
+    .btn-copy2 { margin-top: 10px; background: #ffd000; color: #222; border: none; padding: 10px 24px; font-size: 14px; font-weight: 800; cursor: pointer; border-radius: 3px; }
+
+    /* 좌표 툴팁 */
+    #coord-tip {
+      position: fixed; background: rgba(0,0,0,0.8); color: #ffd000;
+      font-size: 12px; font-family: monospace; padding: 4px 8px;
+      border-radius: 3px; pointer-events: none; display: none; z-index: 2000;
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>🗺️ 사이트 위치 조정 도구</h1>
+    <p>각 버튼을 드래그해서 배치도의 정확한 위치로 옮기세요. 완료 후 "좌표 내보내기" 클릭</p>
+  </div>
+  <div class="topbar-btns">
+    <button class="btn-reset" onclick="resetPositions()">초기화</button>
+    <button class="btn-copy" onclick="exportCoords()">📋 좌표 내보내기</button>
+  </div>
+</div>
+
+<div class="map-wrap" id="mapWrap">
+  <img src="배치도사진.jpg" alt="배치도" id="mapImg">
+</div>
+
+<div class="output-area" id="outputArea">
+  <h2>✅ 좌표 복사 완료 — reserv.html 의 SITES 배열을 아래 내용으로 교체하세요</h2>
+  <p>아래 내용을 전부 선택(Ctrl+A) 후 복사(Ctrl+C) → reserv.html 열어서 SITES = [ ... ] 부분을 통째로 교체</p>
+  <textarea id="outputText" readonly></textarea>
+  <br>
+  <button class="btn-copy2" onclick="copyText()">클립보드에 복사</button>
+</div>
+
+<div id="coord-tip"></div>
+
+<script>
+const SITES_INIT = [
+  {id:'A1',  z:'A',    x:56.3, y:28.6},
+  {id:'A2',  z:'A',    x:50.4, y:29.0},
+  {id:'A3',  z:'A',    x:53.9, y:29.0},
+  {id:'A4',  z:'A',    x:52.5, y:33.7},
+  {id:'A5',  z:'A',    x:52.5, y:41.0},
+  {id:'A6',  z:'A',    x:57.0, y:41.0},
+  {id:'A7',  z:'A',    x:57.0, y:34.2},
+  {id:'A8',  z:'A',    x:55.3, y:23.9},
+  {id:'A9',  z:'A',    x:60.1, y:32.9},
+  {id:'A10', z:'A',    x:60.1, y:40.1},
+  {id:'A11', z:'A',    x:62.9, y:39.3},
+  {id:'A12', z:'A',    x:61.9, y:30.7},
+  {id:'A13', z:'A',    x:60.8, y:25.2},
+  {id:'A14', z:'A',    x:58.7, y:26.9},
+  {id:'A15', z:'A',    x:58.1, y:23.9},
+  {id:'A16', z:'A',    x:50.4, y:24.8},
+  {id:'A17', z:'A',    x:51.8, y:47.8},
+  {id:'A18', z:'A',    x:56.3, y:48.2},
+  {id:'A19', z:'A',    x:60.3, y:47.4},
+  {id:'A20', z:'A',    x:63.6, y:47.4},
+  {id:'A21', z:'A',    x:66.7, y:41.8},
+  {id:'B1',  z:'B',    x:46.9, y:30.7},
+  {id:'B2',  z:'B',    x:46.6, y:33.7},
+  {id:'B3',  z:'B',    x:46.2, y:38.4},
+  {id:'B4',  z:'B',    x:40.8, y:43.6},
+  {id:'B5',  z:'B',    x:36.8, y:41.8},
+  {id:'B6',  z:'B',    x:42.1, y:37.6},
+  {id:'B7',  z:'B',    x:42.7, y:30.7},
+  {id:'B8',  z:'B',    x:38.6, y:33.3},
+  {id:'B9',  z:'B',    x:38.1, y:37.6},
+  {id:'B10', z:'B',    x:41.4, y:25.2},
+  {id:'B11', z:'B',    x:46.6, y:25.2},
+  {id:'대형1',  z:'대형',   x:28.2, y:56.4},
+  {id:'대형2',  z:'대형',   x:33.2, y:56.4},
+  {id:'대형3',  z:'대형',   x:37.7, y:56.4},
+  {id:'대형4',  z:'대형',   x:27.3, y:48.2},
+  {id:'대형5',  z:'대형',   x:27.5, y:43.1},
+  {id:'대형6',  z:'대형',   x:27.8, y:38.0},
+  {id:'대형7',  z:'대형',   x:22.2, y:32.9},
+  {id:'대형8',  z:'대형',   x:27.8, y:32.5},
+  {id:'대형9',  z:'대형',   x:29.7, y:25.2},
+  {id:'대형10', z:'대형',   x:35.1, y:25.2},
+  {id:'캠핑카1',  z:'캠핑카', x:22.2, y:57.7},
+  {id:'캠핑카2',  z:'캠핑카', x:13.9, y:53.4},
+  {id:'캠핑카3',  z:'캠핑카', x:12.7, y:49.5},
+  {id:'캠핑카4',  z:'캠핑카', x: 9.4, y:46.1},
+  {id:'캠핑카5',  z:'캠핑카', x:12.7, y:41.8},
+  {id:'캠핑카6',  z:'캠핑카', x: 8.9, y:37.6},
+  {id:'캠핑카7',  z:'캠핑카', x:68.8, y:39.3},
+  {id:'캠핑카8',  z:'캠핑카', x:69.0, y:32.9},
+  {id:'캠핑카9',  z:'캠핑카', x:69.0, y:27.3},
+  {id:'캠핑카10', z:'캠핑카', x:69.2, y:21.4},
+  {id:'캠핑카11', z:'캠핑카', x:61.5, y:17.5},
+  {id:'캠핑카12', z:'캠핑카', x:56.3, y:17.5},
+];
+
+// 현재 좌표 상태
+let state = SITES_INIT.map(s => ({...s}));
+const mapWrap = document.getElementById('mapWrap');
+const tip = document.getElementById('coord-tip');
+
+// 버튼 생성
+function buildButtons() {
+  // 기존 버튼 제거
+  mapWrap.querySelectorAll('.stn').forEach(b => b.remove());
+
+  state.forEach(function(s, idx) {
+    const btn = document.createElement('div');
+    btn.className = 'stn z-' + s.z;
+    btn.textContent = s.id;
+    btn.dataset.idx = idx;
+    btn.style.left = s.x + '%';
+    btn.style.top  = s.y + '%';
+    btn.style.zIndex = 10;
+    makeDraggable(btn, idx);
+    mapWrap.appendChild(btn);
+  });
+}
+
+// 드래그 기능
+function makeDraggable(el, idx) {
+  let startX, startY, startLeft, startTop;
+
+  el.addEventListener('mousedown', function(e) {
+    e.preventDefault();
+    const rect = mapWrap.getBoundingClientRect();
+    startX = e.clientX;
+    startY = e.clientY;
+    startLeft = state[idx].x;
+    startTop  = state[idx].y;
+    el.classList.add('dragging');
+    el.style.zIndex = 999;
+
+    function onMove(e) {
+      const dx = ((e.clientX - startX) / rect.width)  * 100;
+      const dy = ((e.clientY - startY) / rect.height) * 100;
+      let nx = Math.max(0, Math.min(100, startLeft + dx));
+      let ny = Math.max(0, Math.min(100, startTop  + dy));
+      nx = Math.round(nx * 10) / 10;
+      ny = Math.round(ny * 10) / 10;
+      state[idx].x = nx;
+      state[idx].y = ny;
+      el.style.left = nx + '%';
+      el.style.top  = ny + '%';
+      // 툴팁
+      tip.style.display = 'block';
+      tip.style.left = (e.clientX + 14) + 'px';
+      tip.style.top  = (e.clientY - 8)  + 'px';
+      tip.textContent = state[idx].id + ' → x:' + nx + '% y:' + ny + '%';
+    }
+
+    function onUp() {
+      el.classList.remove('dragging');
+      el.style.zIndex = 10;
+      tip.style.display = 'none';
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup',   onUp);
+    }
+
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup',   onUp);
+  });
+}
+
+// 지도 위 마우스 좌표 표시
+mapWrap.addEventListener('mousemove', function(e) {
+  const rect = mapWrap.getBoundingClientRect();
+  const x = Math.round((e.clientX - rect.left) / rect.width  * 1000) / 10;
+  const y = Math.round((e.clientY - rect.top)  / rect.height * 1000) / 10;
+  tip.style.display = 'block';
+  tip.style.left = (e.clientX + 14) + 'px';
+  tip.style.top  = (e.clientY - 8)  + 'px';
+  if (!mapWrap.querySelector('.dragging')) {
+    tip.textContent = 'x:' + x + '% y:' + y + '%';
+  }
+});
+mapWrap.addEventListener('mouseleave', function() {
+  tip.style.display = 'none';
+});
+
+// 초기화
+function resetPositions() {
+  if (confirm('모든 위치를 초기 상태로 되돌리겠습니까?')) {
+    state = SITES_INIT.map(s => ({...s}));
+    buildButtons();
+    document.getElementById('outputArea').style.display = 'none';
+  }
+}
+
+// 좌표 내보내기
+function exportCoords() {
+  const lines = state.map(function(s) {
+    const pad = ' '.repeat(Math.max(0, 10 - s.id.length));
+    return '  {id:\'' + s.id + '\'' + pad + ', z:\'' + s.z + '\'' + (s.z.length < 3 ? '    ' : s.z.length < 4 ? '   ' : '  ') + ', x:' + s.x.toFixed(1) + ', y:' + s.y.toFixed(1) + '},';
+  });
+  const output = 'const SITES = [\n' + lines.join('\n') + '\n];';
+  document.getElementById('outputText').value = output;
+  document.getElementById('outputArea').style.display = 'block';
+  document.getElementById('outputArea').scrollIntoView({behavior:'smooth'});
+}
+
+function copyText() {
+  const ta = document.getElementById('outputText');
+  ta.select();
+  document.execCommand('copy');
+  alert('복사되었습니다!\nreserv.html 파일에서 SITES = [ ... ] 부분을 찾아 전체 교체하세요.');
+}
+
+// 초기 실행
+buildButtons();
+</script>
+</body>
+</html>
